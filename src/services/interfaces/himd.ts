@@ -54,7 +54,7 @@ export class HiMDSpec implements MinidiscSpec {
         this.specName = 'HiMD';
     }
     public availableFormats: RecordingCodec[] = [
-        { codec: 'A3+', availableBitrates: [352, 256, 192, 64, 48], defaultBitrate: 256 },
+        { codec: 'A3+', availableBitrates: [352, 320, 256, 192, 160, 128, 96, 64, 48], defaultBitrate: 256 },
         { codec: 'AT3', availableBitrates: [132, 105, 66], defaultBitrate: 132 },
         { codec: 'MP3', availableBitrates: [320, 256, 192, 128, 96, 64], defaultBitrate: 192 },
         { codec: 'PCM', availableBitrates: [1411], defaultBitrate: 1411 },
