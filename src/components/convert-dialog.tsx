@@ -226,6 +226,7 @@ type FileWithMetadata = {
     artist: string;
     duration: number;
     forcedEncoding: ForcedEncodingFormat;
+    bitrateOverride?: number | null;
     bytesToSkip: number;
 };
 
@@ -303,6 +304,10 @@ export const ConvertDialog = (props: { files: (File | AdaptiveFile)[] }) => {
         () => minidiscSpec.availableFormats[currentlySelectedCodecIndex[0]],
         [currentlySelectedCodecIndex, minidiscSpec]
     );
+    const isVariableBitrate = files.some((f) => f.bitrateOverride != null && f.bitrateOverride !== currentlySelectedCodec.bitrate);
+    const handleChangeTrackBitrate = useCallback((index: number, bitrate: number) => {
+        setFiles((files) => files.map((f, i) => (i === index ? { ...f, bitrateOverride: bitrate } : f)));
+    }, []);
     const thisSpecDefaultCodecName = useMemo(() => getDefaultCodecName(minidiscSpec), [minidiscSpec]);
     const isUsingFrames = useMemo(() => minidiscSpec.measurementUnits === 'frames', [minidiscSpec]);
 
@@ -448,6 +453,7 @@ export const ConvertDialog = (props: { files: (File | AdaptiveFile)[] }) => {
                             fullWidthTitle: fullWidthSupport && deviceSupportsFullWidth && fullWidth !== halfAsFull ? fullWidth : '', // If there are no differences between half and full width, skip the full width
                             duration: file.duration,
                             forcedEncoding: file.forcedEncoding,
+                            bitrateOverride: file.bitrateOverride ?? null,
                             bytesToSkip: file.bytesToSkip,
                             album: file.album,
                             artist: file.artist,
@@ -519,6 +525,7 @@ export const ConvertDialog = (props: { files: (File | AdaptiveFile)[] }) => {
     const handleChangeFormat = useCallback(
         (_ev: SyntheticEvent, newFormatIndex?: number) => {
             if (newFormatIndex === undefined) return;
+            setFiles((files) => files.map((f) => ({ ...f, bitrateOverride: null })));
             const defaultBitrateIndex = minidiscSpec.availableFormats[newFormatIndex].availableBitrates.indexOf(
                 minidiscSpec.availableFormats[newFormatIndex].defaultBitrate
             );
@@ -534,6 +541,8 @@ export const ConvertDialog = (props: { files: (File | AdaptiveFile)[] }) => {
 
     const handleChangeBitrate = useCallback(
         (ev: any) => {
+            if (ev.target.value === 'VAR') return;
+            setFiles((files) => files.map((f) => ({ ...f, bitrateOverride: null })));
             dispatch(
                 convertDialogActions.updateFormatForSpec({
                     spec: minidiscSpec.specName,
@@ -579,7 +588,7 @@ export const ConvertDialog = (props: { files: (File | AdaptiveFile)[] }) => {
             if (!b.forcedEncoding || (b.forcedEncoding.codec === 'MP3' && currentlySelectedCodec.codec !== 'MP3')) {
                 // MP3 forcedEncoding only suggests the target bitrate when the user selects 'MP3' as the recording format
                 // MP3 can never be 'forced', like LP2 can f.ex.
-                return total + minidiscSpec.translateToDefaultMeasuringModeFrom(currentlySelectedCodec, b.duration);
+                return total + minidiscSpec.translateToDefaultMeasuringModeFrom(b.bitrateOverride ? { ...currentlySelectedCodec, bitrate: b.bitrateOverride } : currentlySelectedCodec, b.duration);
             }
             return total + minidiscSpec.translateToDefaultMeasuringModeFrom(b.forcedEncoding, b.duration);
         }, 0);
@@ -593,7 +602,7 @@ export const ConvertDialog = (props: { files: (File | AdaptiveFile)[] }) => {
             if (!b.forcedEncoding || (b.forcedEncoding.codec === 'MP3' && currentlySelectedCodec.codec !== 'MP3')) {
                 // MP3 forcedEncoding only suggests the target bitrate when the user selects 'MP3' as the recording format
                 // MP3 can never be 'forced', like LP2 can f.ex.
-                return total + minidiscSpec.translateToDefaultMeasuringModeFrom(currentlySelectedCodec, b.duration);
+                return total + minidiscSpec.translateToDefaultMeasuringModeFrom(b.bitrateOverride ? { ...currentlySelectedCodec, bitrate: b.bitrateOverride } : currentlySelectedCodec, b.duration);
             }
             const codec: Codec = {
                 bitrate: b.forcedEncoding.bitrate,
@@ -668,7 +677,7 @@ export const ConvertDialog = (props: { files: (File | AdaptiveFile)[] }) => {
             if (isUsingFrames) {
                 fileLength = file.duration;
             } else {
-                fileLength = minidiscSpec.translateToDefaultMeasuringModeFrom(file.forcedEncoding ?? currentlySelectedCodec, file.duration);
+                fileLength = minidiscSpec.translateToDefaultMeasuringModeFrom(file.forcedEncoding ?? (file.bitrateOverride ? { ...currentlySelectedCodec, bitrate: file.bitrateOverride } : currentlySelectedCodec), file.duration);
             }
             current -= fileLength;
             const { halfWidth, fullWidth } = minidiscSpec.getCharactersForTitle({
@@ -772,6 +781,24 @@ export const ConvertDialog = (props: { files: (File | AdaptiveFile)[] }) => {
                             </Tooltip>
                         )}
                     </TableCell>
+                    <TableCell onClick={(e) => e.stopPropagation()}>
+                        {file.forcedEncoding || currentlySelectedCodecFamily.availableBitrates.length <= 1 ? (
+                            <span>{file.forcedEncoding?.bitrate ?? currentlySelectedCodec.bitrate}</span>
+                        ) : (
+                            <Select
+                                value={file.bitrateOverride ?? currentlySelectedCodec.bitrate}
+                                color="secondary"
+                                input={<Input />}
+                                onChange={(e) => handleChangeTrackBitrate(i, e.target.value as number)}
+                            >
+                                {currentlySelectedCodecFamily.availableBitrates.map((e) => (
+                                    <MenuItem value={e} key={`trackbitrate-${i}-${e}`}>
+                                        {e}
+                                    </MenuItem>
+                                ))}
+                            </Select>
+                        )}
+                    </TableCell>
                 </TableRow>
             );
         });
@@ -789,6 +816,8 @@ export const ConvertDialog = (props: { files: (File | AdaptiveFile)[] }) => {
         classes.forcedEncodingLabel,
         minidiscSpec,
         currentlySelectedCodec,
+        currentlySelectedCodecFamily,
+        handleChangeTrackBitrate,
     ]);
 
     // Add/Remove tracks
@@ -836,6 +865,7 @@ export const ConvertDialog = (props: { files: (File | AdaptiveFile)[] }) => {
                     album: n.album ?? '',
                     // Exception: If an MP3 file was selected, do not 'force' upload it - treat it merely as a suggestion for the bitrate
                     forcedEncoding: n.forcedEncoding?.codec === 'MP3' && currentlySelectedCodec.codec !== 'MP3' ? null : n.forcedEncoding,
+                    bitrateOverride: n.bitrateOverride ?? null,
                 })),
                 currentlySelectedCodec,
                 {
@@ -973,11 +1003,12 @@ export const ConvertDialog = (props: { files: (File | AdaptiveFile)[] }) => {
                                 </Typography>
                                 <FormControl className={classes.titleFormControl}>
                                     <Select
-                                        value={currentlySelectedCodec.bitrate}
+                                        value={isVariableBitrate ? 'VAR' : currentlySelectedCodec.bitrate}
                                         color="secondary"
                                         input={<Input />}
                                         onChange={handleChangeBitrate}
                                     >
+                                        {isVariableBitrate && <MenuItem value={'VAR'}>VAR</MenuItem>}
                                         {minidiscSpec.availableFormats
                                             .find((e) => e.codec === currentlySelectedCodec.codec)!
                                             .availableBitrates!.map((e) => (
@@ -1163,6 +1194,7 @@ export const ConvertDialog = (props: { files: (File | AdaptiveFile)[] }) => {
                                         <TableCell>Album</TableCell>
                                         <TableCell>Artist</TableCell>
                                         <TableCell>Duration</TableCell>
+                                        <TableCell>Bitrate</TableCell>
                                     </TableRow>
                                 </TableHead>
                                 <TableBody>{renderHiMDTracks()}</TableBody>

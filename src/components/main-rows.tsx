@@ -59,7 +59,7 @@ const useStyles = makeStyles<
     },
     formatBadge: {
         color: 'white',
-        height: theme.spacing(2.5),
+        minHeight: theme.spacing(2.5),
         zIndex: 1,
         flexWrap: 'wrap',
         fontSize: '0.75rem',
@@ -68,23 +68,23 @@ const useStyles = makeStyles<
         alignItems: 'center',
         fontWeight: 500,
         alignContent: 'center',
-        borderRadius: '10px',
-        flexDirection: 'row',
+        borderRadius: '6px',
+        flexDirection: 'column',
+        lineHeight: 1.15,
         justifyContent: 'center',
         backgroundColor: theme.palette.primary.main,
         position: 'static',
         display: 'inline-flex',
         border: `2px solid ${theme.palette.background.paper}`,
-        padding: '0 4px',
+        padding: '2px 4px',
         verticalAlign: 'middle',
         width: theme.spacing(4.5),
         marginRight: theme.spacing(0.5),
-        lineHeight: 'normal',
     },
     channelBadge: {
         position: 'static',
         display: 'inline-flex',
-        padding: '0 4px',
+        padding: '2px 4px',
         verticalAlign: 'middle',
         userSelect: 'none',
         marginRight: theme.spacing(0.5),
@@ -214,7 +214,9 @@ export function TrackRow({
 }: TrackRowProps) {
     const minidiscSpec = serviceRegistry.netmdSpec;
     const formatInfo = minidiscSpec!.availableFormats.find(
-        (e) => e.codec === track.encoding.codec && e.availableBitrates.includes(track.encoding.bitrate)
+        (e) =>
+            e.codec === track.encoding.codec &&
+            e.availableBitrates.some((b) => Math.abs(b - track.encoding.bitrate) <= 1)
     )!;
     const { classes, cx } = useStyles();
 
@@ -290,7 +292,7 @@ export function TrackRow({
                 {track.channel === 1 && <span className={classes.channelBadge}>MONO</span>}
                 {((!formatInfo) || formatInfo.availableBitrates.length > 1) ? (
                     <Tooltip title={`${track.encoding.bitrate!} kbps`}>
-                        <span className={classes.formatBadge}>{track.encoding.codec}</span>
+                        <span className={classes.formatBadge}><span>{track.encoding.codec}</span><span>{formatInfo ? formatInfo.availableBitrates.reduce((a, b) => Math.abs(b - track.encoding.bitrate) < Math.abs(a - track.encoding.bitrate) ? b : a) : track.encoding.bitrate}</span></span>
                     </Tooltip>
                 ) : (
                     <span className={classes.formatBadge}>
