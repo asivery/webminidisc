@@ -291,7 +291,7 @@ if (window.native?.nwInterface) {
     class NetworkWMSpec extends HiMDSpec {
         public availableFormats: RecordingCodec[] = [
             { codec: 'AT3', availableBitrates: [132, 105, 66], defaultBitrate: 132 },
-            { codec: 'A3+', availableBitrates: [352, 256, 192, 64, 48], defaultBitrate: 256 },
+            { codec: 'A3+', availableBitrates: [352, 320, 256, 192, 160, 128, 96, 64, 48], defaultBitrate: 256 },
             { codec: 'MP3', availableBitrates: [320, 256, 192, 128, 96, 64], defaultBitrate: 192 },
         ];
         public readonly measurementUnits = 'bytes';
