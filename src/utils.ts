@@ -58,6 +58,7 @@ export type TitledFile = {
     title: string;
     fullWidthTitle: string;
     forcedEncoding: ForcedEncodingFormat;
+    bitrateOverride?: number | null;
     bytesToSkip: number;
     artist: string;
     album: string;

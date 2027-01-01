@@ -15,6 +15,7 @@ export interface ConvertDialogFeature {
         fullWidthTitle: string;
         duration: number;
         forcedEncoding: ForcedEncodingFormat;
+        bitrateOverride?: number | null;
         bytesToSkip: number;
         artist?: string;
         album?: string;
@@ -51,6 +52,7 @@ const slice = createSlice({
                     fullWidthTitle: string;
                     duration: number;
                     forcedEncoding: ForcedEncodingFormat;
+                    bitrateOverride?: number | null;
                     bytesToSkip: number;
                     artist?: string;
                     album?: string;

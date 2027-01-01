@@ -1557,7 +1557,7 @@ export function convertAndUpload(
                 if (f.forcedEncoding === null) {
                     // This is not an ATRAC file
                     converted[j] = new Promise(async (resolve, reject) => {
-                        let audioExportFormat = transferCodecToExportCodec(format);
+                        let audioExportFormat = transferCodecToExportCodec(f.bitrateOverride ? { ...format, bitrate: f.bitrateOverride } : format);
 
                         const exportParams: AudioEncoderV1ExportParams = {
                             format: audioExportFormat,
@@ -1674,7 +1674,7 @@ export function convertAndUpload(
             } else {
                 try {
                     // SPS / SPM was filtered out before
-                    const formatOverride: Codec = (file.forcedEncoding as Codec | null) ?? format;
+                    const formatOverride: Codec = (file.forcedEncoding as Codec | null) ?? (file.bitrateOverride ? { ...format, bitrate: file.bitrateOverride } : format);
                     await netmdService?.upload(
                         usesHiMDTitles ? { title, artist: file.artist, album: file.album } : halfWidthTitle,
                         fullWidthTitle,
