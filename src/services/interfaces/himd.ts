@@ -96,7 +96,7 @@ export class HiMDSpec implements MinidiscSpec {
     }
 
     translateToDefaultMeasuringModeFrom(codec: Codec, defaultMeasuringModeDuration: number): number {
-        const imprecise = (defaultMeasuringModeDuration /*in seconds*/ * codec.bitrate * 1024) / 8;
+        const imprecise = (defaultMeasuringModeDuration /*in seconds*/ * codec.bitrate * 1000) / 8; // kbps is decimal
         let frameSize;
         switch (codec.codec) {
             case 'A3+':
@@ -112,8 +112,12 @@ export class HiMDSpec implements MinidiscSpec {
                 return imprecise;
         }
         const framesPerBlock = Math.floor(HIMD_AUDIO_SIZE / frameSize);
-        const frames = Math.ceil(imprecise / frameSize);
-        const actual = (frames / framesPerBlock) * BLOCK_SIZE;
+        // Exact frame count from duration: nominal kbps understates frames
+        // (192kbps frames are really 192.9kbps, 64kbps are 64.8), and metadata
+        // duration understates encoded frames by ~1.5s/track (hardware-calibrated).
+        const samplesPerFrame = codec.codec === 'AT3' ? 1024 : 2048;
+        const frames = codec.codec === 'PCM' ? Math.ceil(imprecise / frameSize) : Math.ceil(((defaultMeasuringModeDuration + 1.5) * 44100) / samplesPerFrame);
+        const actual = Math.ceil(frames / framesPerBlock) * BLOCK_SIZE;
         return actual;
     }
     sanitizeFullWidthTitle(title: string) {

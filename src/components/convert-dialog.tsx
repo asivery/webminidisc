@@ -180,8 +180,9 @@ const useStyles = makeStyles()((theme) => ({
     },
     durationsSpan: {
         display: 'flex',
-        justifyContent: 'space-between',
-        marginTop: theme.spacing(2),
+        flexDirection: 'column',
+        alignItems: 'flex-end',
+        lineHeight: 1.25,
     },
     advancedOptionsAccordion: {
         boxShadow: 'none',
@@ -953,7 +954,18 @@ export const ConvertDialog = (props: { files: (File | AdaptiveFile)[] }) => {
             aria-describedby="convert-dialog-slide-description"
             classes={{ paper: cx({ [classes.himdDialog]: usesHimdTitles }) }}
         >
-            <DialogTitle id="convert-dialog-slide-title">Upload Settings</DialogTitle>
+            <DialogTitle id="convert-dialog-slide-title"><div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '1em', flexWrap: 'wrap' }}><span>Upload Settings</span><span className={classes.durationsSpan}>
+                    <Typography component="span" hidden={loadingMetadata} style={{ fontWeight: 700, color: (isUsingFrames ? availableSPSeconds : availableDurationUnits) < 0 ? '#d32f2f' : '#3f51b5', fontSize: '0.95rem' }}>
+                        Total:{' '}
+                        {isUsingFrames ? (
+                            <TooltipOrDefault
+                                tooltipEnabled={minidiscSpec.availableFormats.length > 1}
+                                title={LeftInNondefaultCodecs((disc?.left ?? 0) - availableSPSeconds)}
+                                arrow
+                            >
+                                <span className={cx({ [classes.timeTooltip]: minidiscSpec.availableFormats.length > 1 })}>
+                                    {secondsToHumanReadable((disc?.left ?? 0) - availableSPSeconds)} {thisSpecDefaultCodecName} time{' '}
+                                </span></div></DialogTitle>
             <DialogContent className={classes.dialogContent}>
                 <div className={classes.formatAndTitle}>
                     <FormControl>
@@ -1065,18 +1077,6 @@ export const ConvertDialog = (props: { files: (File | AdaptiveFile)[] }) => {
                     Error: The selected encoder backend does not support this codec! Please choose a different codec, or change the encoder
                     in settings!
                 </Typography>
-                <span className={classes.durationsSpan}>
-                    <Typography component="h3" align="center" hidden={loadingMetadata}>
-                        Total:{' '}
-                        {isUsingFrames ? (
-                            <TooltipOrDefault
-                                tooltipEnabled={minidiscSpec.availableFormats.length > 1}
-                                title={LeftInNondefaultCodecs((disc?.left ?? 0) - availableSPSeconds)}
-                                arrow
-                            >
-                                <span className={cx({ [classes.timeTooltip]: minidiscSpec.availableFormats.length > 1 })}>
-                                    {secondsToHumanReadable((disc?.left ?? 0) - availableSPSeconds)} {thisSpecDefaultCodecName} time{' '}
-                                </span>
                             </TooltipOrDefault>
                         ) : (
                             <span>{bytesToHumanReadable((disc?.left ?? 0) - availableDurationUnits)} </span>

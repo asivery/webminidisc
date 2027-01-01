@@ -15,6 +15,18 @@ import { Track, Group, getDefaultCodec } from '../services/interfaces/netmd';
 import { formatTimeFromSeconds, secondsToHumanReadable } from '../utils';
 
 import serviceRegistry from '../services/registry';
+import HiMdLogo from '../images/himd-logo.png';
+import Digit0 from '../images/digits/0.png';
+import Digit1 from '../images/digits/1.png';
+import Digit2 from '../images/digits/2.png';
+import Digit3 from '../images/digits/3.png';
+import Digit4 from '../images/digits/4.png';
+import Digit5 from '../images/digits/5.png';
+import Digit6 from '../images/digits/6.png';
+import Digit7 from '../images/digits/7.png';
+import Digit8 from '../images/digits/8.png';
+import Digit9 from '../images/digits/9.png';
+const DIGITS: Record<string, string> = { '0': Digit0, '1': Digit1, '2': Digit2, '3': Digit3, '4': Digit4, '5': Digit5, '6': Digit6, '7': Digit7, '8': Digit8, '9': Digit9 };
 import { alpha, lighten } from '@mui/material';
 import { useDeviceCapabilities } from '../frontend-utils';
 import { DraggableProvided } from '@hello-pangea/dnd';
@@ -68,7 +80,7 @@ const useStyles = makeStyles<
         alignItems: 'center',
         fontWeight: 500,
         alignContent: 'center',
-        borderRadius: '6px',
+        borderRadius: '30%',
         flexDirection: 'column',
         lineHeight: 1.15,
         justifyContent: 'center',
@@ -292,7 +304,7 @@ export function TrackRow({
                 {track.channel === 1 && <span className={classes.channelBadge}>MONO</span>}
                 {((!formatInfo) || formatInfo.availableBitrates.length > 1) ? (
                     <Tooltip title={`${track.encoding.bitrate!} kbps`}>
-                        <span className={classes.formatBadge}><span>{track.encoding.codec}</span><span>{formatInfo ? formatInfo.availableBitrates.reduce((a, b) => Math.abs(b - track.encoding.bitrate) < Math.abs(a - track.encoding.bitrate) ? b : a) : track.encoding.bitrate}</span></span>
+                        <span className={classes.formatBadge} style={{ width: '54px', height: '43px', borderRadius: '12px' }}>{track.encoding.codec === 'A3+' ? <img src={HiMdLogo} alt="Hi-MD" style={{ width: '42px', display: 'block', marginBottom: '2px' }} /> : <span>{track.encoding.codec}</span>}<span style={{ display: 'flex', gap: '1px' }}>{String(formatInfo ? formatInfo.availableBitrates.reduce((a, b) => Math.abs(b - track.encoding.bitrate) < Math.abs(a - track.encoding.bitrate) ? b : a) : track.encoding.bitrate).split('').map((d, i) => <img key={i} src={DIGITS[d]} alt={d} style={{ height: '18px', display: 'block' }} />)}</span></span>
                     </Tooltip>
                 ) : (
                     <span className={classes.formatBadge}>
